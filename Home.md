@@ -3,7 +3,7 @@ Welcome to the sad wiki! In this wiki I am going to talk about what this sad pro
 ## What the fuck is this shit???
 The main purpose of this program is to generate textures, using a script and a bunch of input files.
 
-<img align="left" src="https://raw.githubusercontent.com/cnedclub/sad/master/docs/example_atlas.png" width=128/>
+<img align="left" src="https://raw.githubusercontent.com/cnedclub/sad/master/docs/example_atlas.png"/>
 Let's say you have this texture atlas, consisting of 2 16x16 sections. The top fella is called "happy" and the bottom one is called "sad".
 
 Now, let's say you want to split this atlas apart and save both "happy" and "sad" with corresponding filename. Although normal people would boot up a competent image edition software to manually crop and save each of them, but you're not normal. You're special. And a special person such as you should be accompanied by a special kind of tool. A special solution for a special person, with special needs.

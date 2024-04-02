@@ -57,10 +57,10 @@ generate("atlas", layer(width = 64, height = 32) {
   add(output("sad"), 0, 16)
   add(output("happy_tinted"), 16, 0)
   add(output("sad_tinted"), 16, 16)
-  add(output("happy_gradient_mapped"), 16, 0)
-  add(output("sad_gradient_mapped"), 16, 16)
-  add(output("happy_with_hat"), 16, 0)
-  add(output("sad_with_hat"), 16, 16)
+  add(output("happy_gradient_mapped"), 32, 0)
+  add(output("sad_gradient_mapped"), 32, 16)
+  add(output("happy_with_hat"), 48, 0)
+  add(output("sad_with_hat"), 48, 16)
 })
 ```
 

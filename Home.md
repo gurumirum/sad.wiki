@@ -64,7 +64,7 @@ generate("atlas", layer(width = 64, height = 32) {
 })
 ```
 
-Hopefully this little bit of example showed a hint of what this sad bit of program is capable of. If not, then you are a terrible person and you will never understand the true meaning of Sadness.
+Hopefully this little bit of example showed a hint of what this sad bit of program is capable of. If not, then you are a fucking terrible person and you will never understand the true meaning of Sadness.
 
 ## Command Line Arguments
 Look at the code lol idk (TODO)

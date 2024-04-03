@@ -1,6 +1,6 @@
 Welcome to the sad wiki! In this wiki I am going to talk about what this sad program is, how to make your life 420% more miserable using this program, and else!
 
-## What the fuck is this shit???
+# What the fuck is this shit???
 The main purpose of this program is to generate textures, using a script and a bunch of input files.
 
 <img align="left" src="https://raw.githubusercontent.com/cnedclub/sad/master/docs/example_atlas.png"/>
@@ -69,8 +69,172 @@ Hopefully this little bit of example showed a hint of what this sad bit of progr
 
 <br clear="right"/>
 
-## Command Line Arguments
-Look at the code lol idk (TODO)
+# Script Functions
 
-## Script Functions
+## `generate`
+```kt
+fun generate(path: String, canvasOp: CanvasOp): DependencyOp
+```
+
+Register the canvas operation for image output. The result of canvas operation, if succeeded, will be written in output. The location of generated file will be: `[OUTPUT]/{path}.png`.
+
+Attempting to register a path that has already registered will result in an exception.
+
+This method returns `DependencyOp`. The content of the operation is identical to calling `output(path)`.
+
+## Image
+```kt
+fun image(path: String): RawImageOp
+```
+
+A canvas operation that loads raw PNG images from input file. The location of input file will be: `[INPUT]/{path}.png`.
+
+Failing to read the file, e.g. no file at location, insufficient permission, etc. will result in an operation failure.
+
+The dimension of the canvas produced is identical to the dimension of PNG file.
+
+## Fill
+```kt
+fill(color: Color, width: Int? = null, height: Int? = null): ColorFillOp
+```
+
+A canvas operation that creates a canvas filled with one color.
+
+If `width` or `height` is unspecified, this operation produces dynamically sized canvas based on fallback dimension provided by parent operation. If the dimension can't be resolved, it will result in an operation failure.
+
+## Output
+```kt
+output(path: String): DependencyOp
+```
+
+A canvas operation that references to a generated image. Using this canvas operation on other operation creates _dependency_, that is, the output of the latter operation is _dependent_ on the result of former operation.
+
+_Sad_ keeps track of dependency graph during operation. If a canvas operation tries to create circular dependency, or create dependency on itself, it will result in an operation failure.
+
+The dimension of the canvas produced is identical to the output.
+
+Result of `generate(path, ...)` is identical to the result of `output(path)`.
+
+## Region
+```kt
+region(
+    source: CanvasOp,
+    xOffset: Int,
+    yOffset: Int,
+    width: Int? = null,
+    height: Int? = null
+): RegionOp
+```
+
+A canvas operation that represents a certain section of the child operation. This operation will produce canvas containing sub-area of the child operation, cropped from [`xOffset` ~ `xOffset + width`] [`yOffset` ~ `yOffset + height`].
+
+Attempting to create a region outside of canvas's bounds will result in an operation failure.
+
+If `width` or `height` is unspecified, this operation produces dynamically sized canvas based on fallback dimension provided by parent operation and the result of child operation. If dimension can be resolved, fallback dimension of child operation will be: [`width + xOffset`, `height + yOffset`].
+
+## Tint
+```kt
+fun tint(target: CanvasOp, color: Color): ColorTintOp
+```
+
+Apply color tint to the result of child operation `target`. The color tint is applied with simple multiplication.
+
+The dimension of the canvas produced is identical to the dimension of child operation's result. Fallback dimension values provided to this canvas operation will be passed directly to the child operation.
+
+Note that the color multiplication can be reproduced with `layer` operation with specific blend mode:
+```sad.kts
+// results in same output
+tint(canvasOp, tint)
+layer(fill(tint), canvasOp, srcBlend = DstColor, dstBlend = Zero)
+```
+
+Although, due to the different behavior on dynamic sizing, both operations can produce different result:
+
+* `tint` operation always produces canvas with dimension identical to `canvasOp`, and the fallback dimension is passed to child operation.
+* `layer` operation assumes a fixed dimension, isolated from child operation; if it can't resolve the dimension, it will result in an operation failure.
+
+Despite these shortcomings, `layer` operation can be utilized on more complex use cases, such as applying another image as a tint.
+
+## Layer
+```kt
+fun layer(
+    vararg entries: CanvasOp,
+    equation: BlendEquation = BlendEquation.Add,
+    srcBlend: BlendFunc = BlendFunc.SrcAlpha,
+    dstBlend: BlendFunc = BlendFunc.OneMinusSrcAlpha,
+    width: Int? = null,
+    height: Int? = null
+): LayerOp
+
+fun layer(
+    vararg entries: CanvasOp,
+    equation: BlendEquation,
+    srcColor: BlendFunc,
+    dstColor: BlendFunc,
+    srcAlpha: BlendFunc,
+    dstAlpha: BlendFunc,
+    width: Int? = null,
+    height: Int? = null
+): LayerOp
+
+fun layer(
+    equation: BlendEquation = BlendEquation.Add,
+    srcBlend: BlendFunc = BlendFunc.SrcAlpha,
+    dstBlend: BlendFunc = BlendFunc.OneMinusSrcAlpha,
+    width: Int? = null,
+    height: Int? = null,
+    builder: LayerBuilder.() -> Unit
+): LayerOp
+
+fun layer(
+    equation: BlendEquation,
+    srcColor: BlendFunc,
+    dstColor: BlendFunc,
+    srcAlpha: BlendFunc,
+    dstAlpha: BlendFunc,
+    width: Int? = null,
+    height: Int? = null,
+    builder: LayerBuilder.() -> Unit
+): LayerOp
+
+class LayerBuilder {
+    fun add(op: CanvasOp, xOffset: Int = 0, yOffset: Int = 0): Unit
+}
+```
+
+A canvas operation that combines multiple child operations into one canvas. Each layer is laid out from _reverse_ registration order; i.e. the last entry is drawn first, then the second last, and so on. As a result, the first entry gets placed on the front (on default alpha compositing behavior) and the other layers are drawn on the back side.
+
+Each layer can have x and y offset value, which determines the position of the element in the resulting canvas; if you want to specify layer offset, use the builder method. Otherwise, you can use varargs method.
+
+Despite the fact that 98% of the human species, including the author of this project, cannot comprehend what the fuck the blending functions are doing, the layer operation is implemented using OpenGL's [Blending equation](https://www.khronos.org/opengl/wiki/Blending). The default blend operation performs standard alpha compositing, but if you want specific kind of effects, then you can tweak the blend parameters to produce desired result.
+
+If `width` or `height` is unspecified, this operation produces dynamically sized canvas based on fallback dimension provided by parent operation. If dimension cannot be resolved, it will result in an operation failure.
+
+## Gradient Map
+```kt
+fun gradientMap(
+    target: CanvasOp,
+    gradient: GradientProvider,
+    gradientMapChannel: String = "RGB",
+    outputChannel: String = "RGBA",
+    rescale: Boolean = true
+): GradientMapOp
+```
+
+A canvas operation that applies gradient mapping to the child operation. 
+
+## Default Width/Height
+```kt
+var defaultWidth: Int? = null
+var defaultHeight: Int? = null
+
+defaultWidth = 32   // make the script generate 32x16 textures by default
+defaultWidth = null // un-sets the width to default value of 16
+```
+
+Set default dimension for images generated. If not specified, `16` will be used for both width and height.
+
+Trying to set width or height below `0` will result in an exception.
+
+# Command Line Arguments
 Look at the code lol idk (TODO)

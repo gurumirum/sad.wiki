@@ -177,7 +177,7 @@ fun layer(
     height: Int? = null
 ): LayerOp
 
-fun layer(
+inline fun layer(
     equation: BlendEquation = BlendEquation.Add,
     srcBlend: BlendFunc = BlendFunc.SrcAlpha,
     dstBlend: BlendFunc = BlendFunc.OneMinusSrcAlpha,
@@ -186,7 +186,7 @@ fun layer(
     builder: LayerBuilder.() -> Unit
 ): LayerOp
 
-fun layer(
+inline fun layer(
     equation: BlendEquation,
     srcColor: BlendFunc,
     dstColor: BlendFunc,
@@ -288,7 +288,7 @@ It is possible to set direction of the gradient. By default the texture gradient
 
 ### Code-Generated Gradient
 ```kt
-fun gradient(
+inline fun gradient(
     builder: SimpleGradientBuilder.() -> Unit
 ): SimpleGradient
 
@@ -314,6 +314,8 @@ inline fun transform(
 ): TransformOp
 
 class MutableTransform : Transform {
+    fun translate(x: Float, y: Float)
+
     fun scale(factor: Float): Unit
     fun scale(x: Float, y: Float): Unit
 
@@ -325,7 +327,11 @@ class MutableTransform : Transform {
     fun shear(x: Float, y: Float): Unit
 
     fun append(transform: Transform): Unit
-    fun append(m00: Float, m01: Float, m10: Float, m11: Float): Unit
+    fun append(
+        m00: Float, m01: Float, m02: Float,
+        m10: Float, m11: Float, m12: Float,
+        m20: Float, m21: Float, m22: Float
+    ): Unit
 }
 ```
 
@@ -371,8 +377,8 @@ Color.WHITE // rgb(1, 1, 1)
 There are a few predefined colors as well.
 
 ```kt
-fun Color::fromString(string: String): Color
-fun Color::tryParse(string: String): Color?
+Color::fromString(string: String): Color
+Color::tryParse(string: String): Color?
 ```
 
 Parse a color from string. If the parsing fails, `fromString` throws an exception, while `tryParse` returns `null`.

@@ -46,7 +46,7 @@ Or you want to give them a cool hat.
 val hat = image("hat")
 
 generate("happy_with_hat", layer(hat, happy))
-generate("sad_with_hat", layer(hat, happy))
+generate("sad_with_hat", layer(hat, sad))
 ```
 
 Fuck it. Let's put all the generated images in one atlas and generate that as well.

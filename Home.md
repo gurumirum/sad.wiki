@@ -210,6 +210,27 @@ Despite the fact that 98% of the human species, including the author of this pro
 
 If `width` or `height` is unspecified, this operation produces dynamically sized canvas based on fallback dimension provided by parent operation. If dimension cannot be resolved, it will result in an operation failure.
 
+Possible values of blend equation are:
+* `Add`
+* `Subtract`
+* `ReverseSubtract`
+* `Min`
+* `Max`
+
+Possible values of blend function are:
+* `Zero`
+* `One`
+* `SrcColor`
+* `OneMinusSrcColor`
+* `DstColor`
+* `OneMinusDstColor`
+* `SrcAlpha`
+* `OneMinusSrcAlpha`
+* `DstAlpha`
+* `OneMinusDstAlpha`
+
+For details, contact your local OpenGL tutorials.
+
 ## Gradient Map
 ```kt
 fun gradientMap(
@@ -221,7 +242,150 @@ fun gradientMap(
 ): GradientMapOp
 ```
 
-A canvas operation that applies gradient mapping to the child operation. 
+A canvas operation that applies gradient mapping to the child operation.
+
+During the operation, each pixel of child canvas is mapped to a scalar value in range of [`0` ~ `1`], then processed with the gradient to determine the resulting color.
+
+`gradientMapChannel` determines which color channel should be used while mapping color to scalar value. The scalar value is equal to the average of each channel's corresponding values.
+
+For example, on a color `#FF8000` with alpha `1.0`:
+* The scalar value for channel `R` is `1.0`.
+* The scalar value for channel `G` is (roughly) `0.5`.
+* The scalar value for channel `B` is `0`.
+* The scalar value for channel `A` is `1`.
+* The scalar value for channel `RGB` is (roughly) `0.5`.
+
+If `gradientMapChannel` does not contain alpha channel, transparent pixels (Alpha value of `0`) are excluded from gradient mapping.
+
+Note that this logic can create discrepancy between scalar value and perceived brightness. As such, it is recommended to use grayscale image as gradient map template.
+
+`outputChannel` determines which color channel should be mapped with gradient color. For example, using `R` as output channel only maps red channel in resulting canvas.
+
+`rescale` is an option to re-scale scalar values of pixels to fit the whole gradient. After scalar mapping, if `rescale` is enabled, all scalar values are linearly mapped to the scale where minimum scalar value becomes `0.0` and maximum scalar value becomes `1.0`. If there are only one scalar value, `rescale` option does nothing.
+
+The dimension of the canvas produced is identical to the dimension of child operation's result. Fallback dimension values provided to this canvas operation will be passed directly to the child operation.
+
+### Texture Gradient
+```kt
+fun gradient(
+    texture: CanvasOp,
+    index: Int,
+    direction: GradientDirection = GradientDirection.LeftToRight
+): TextureGradientProvider
+```
+
+A texture gradient.
+
+A "gradient texture" is a 1 pixel wide strip of gradient. On load, each pixels in the strip is mapped to equal distance, then the colors are linearly mapped to produce the gradient.
+
+A gradient texture can have multiple gradients, by using `index` points as discriminator. For horizontal gradients, the `index` works as an X offset. For vertical gradients, the `index` works as a Y offset.
+
+It is possible to set direction of the gradient. By default the texture gradient is read from left to right - means the scalar value `0.0` is mapped to the leftmost color and `1.0` is mapped to the rightmost color. Possible values of `direction` property are:
+* `LeftToRight` (Default)
+* `RightToLeft`
+* `TopToBottom`
+* `BottomToTop`
+
+### Code-Generated Gradient
+```kt
+fun gradient(
+    builder: SimpleGradientBuilder.() -> Unit
+): SimpleGradient
+
+class SimpleGradientBuilder {
+    fun add(point: Float, color: Color)
+}
+```
+
+Build a gradient from code.
+
+Simple gradients consist of _color points_ - a scalar value mapped with specific color. Color of the gradient at the specific scalar value is equal to specific color. For scalar value that isn't mapped to any colors, the color is equal to linear interpolation between two adjacent color points.
+
+Trying to add two colors on same point, as well as trying to add a color on point outside of range (`0.0` ~ `1.0`), will throw an exception.
+
+## Transform
+```kt
+inline fun transform(
+    target: CanvasOp,
+    outOfBoundsFill: Color = Color.TRANSPARENT,
+    width: Int? = null,
+    height: Int? = null,
+    transform: MutableTransform.() -> Unit
+): TransformOp
+
+class MutableTransform : Transform {
+    fun scale(factor: Float): Unit
+    fun scale(x: Float, y: Float): Unit
+
+    fun flipX(): Unit
+    fun flipY(): Unit
+
+    fun rotate(degrees: Float): Unit
+
+    fun shear(x: Float, y: Float): Unit
+
+    fun append(transform: Transform): Unit
+    fun append(m00: Float, m01: Float, m10: Float, m11: Float): Unit
+}
+```
+
+A canvas operation that applies affine transformation to the child operation.
+
+If one or more dimensions are not specified, the canvas operation is automatically sized to match the result of transformation.
+
+## Colors
+```kt
+class Color {
+    val a: Int
+    val r: Int
+    val g: Int
+    val b: Int
+
+    val argb: Int
+    val rgb: Int
+}
+```
+
+`Color` is a representation of ARGB color. All components are capped in range of [`0` ~ `255`].
+
+```kt
+fun rgb(rgb: Int): Color
+fun rgb(r: Int, g: Int, b: Int): Color
+```
+
+A color with specified RGB component, and alpha of `1.0`. Values outside of range (`0` ~ `255`) will be capped.
+
+```kt
+fun argb(argb: Long): Color
+fun argb(a: Int, r: Int, g: Int, b: Int): Color
+```
+
+A color with specified ARGB component. Values outside of range (`0` ~ `255`) will be capped.
+
+```kt
+Color.TRANSPARENT // argb(0, 0, 0, 0)
+Color.BLACK // rgb(0, 0, 0)
+Color.WHITE // rgb(1, 1, 1)
+```
+
+There are a few predefined colors as well.
+
+```kt
+fun Color::fromString(string: String): Color
+fun Color::tryParse(string: String): Color?
+```
+
+Parse a color from string. If the parsing fails, `fromString` throws an exception, while `tryParse` returns `null`.
+
+There are various type of inputs that can be parsed to color. All of them accepts optional color marking (`#`) at the start.
+* `(#)N` -> `rgb(NN, NN, NN)`
+* `(#)Nn` -> `rgb(Nn, Nn, Nn)`
+* `(#)RGB` -> `rgb(RR, GG, BB)`
+* `(#)ARGB` -> `argb(AA, RR, GG, BB)`
+* `(#)RrGgBb` -> `rgb(Rr, Gg, Bb)`
+* `(#)AaRrGgBb` -> `argb(Aa, Rr, Gg, Bb)`
+
+Any other configuration of inputs will result in failure.
 
 ## Default Width/Height
 ```kt
@@ -236,5 +400,18 @@ Set default dimension for images generated. If not specified, `16` will be used 
 
 Trying to set width or height below `0` will result in an exception.
 
+## Echo
+```kt
+fun <T : Any?> echo(t: T): T
+```
+
+A function that prints and returns `t`.
+
 # Command Line Arguments
-Look at the code lol idk (TODO)
+* `--input=<PATH>`: Specifies the input directory. Must exist and be readable. If unspecified, current directory will be used.
+* `--output=<PATH>`: Specifies the output directory. If unspecified, `[INPUT]/out` will be used.
+* `--config=<PATH>`: Specifies the config file. If unspecified, `[INPUT]/config.sad.kts` will be used.
+* `--cache=<PATH>`: Specifies the cache file. If unspecified, `[OUTPUT]/.cache` will be used.
+* `--ignore-cache`: Flag to ignore preexisting cache and write all outputs. `--use-cache` to disable the flag.
+* `--no-output-cache`: Flag to disable cache output. `--output-cache` to disable the flag.
+  Note that, while using this flag, generated files cannot be tracked. Thus on consecutive runs the outdated files might not be removed.

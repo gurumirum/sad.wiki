@@ -73,10 +73,36 @@ Hopefully this little bit of example showed a hint of what this sad bit of progr
 
 ## `generate`
 ```kt
-fun generate(path: String, canvasOp: CanvasOp): DependencyOp
+fun generate(path: String, canvasOp: CanvasOp, optimization: OptimizationType = defaultOptimizationType): DependencyOp
 ```
 
 Register the canvas operation for image output. The result of canvas operation, if succeeded, will be written in output. The location of generated file will be: `[OUTPUT]/{path}.png`.
+
+If desirable, image optimization type can be specified for each entry. The following values are available:
+* `DefaultOptimization`: Default lossless image optimization algorithm offered by [Pngtastic](https://github.com/depsypher/pngtastic) library. This is the default option.
+* `ZopfliOptimization`: Lossless optimization via [Zopfli](https://en.wikipedia.org/wiki/Zopfli) compression algorithm. This option is slowest, but provides highest compression rate.
+* `NoOptimization`: Outputs the unoptimized image directly. This option is fastest.
+
+It's hard to pinpoint the exact difference in performance between options, but here's the result I got by running some things.
+
+1. Image filled with one color (16x16):
+   ```
+   DefaultOptimization : 83 bytes
+   ZopfliOptimization  : 82 bytes
+   NoOptimization      : 86 bytes
+   ```
+2. The second example atlas shown above (64x32)
+   ```
+   DefaultOptimization : 874 bytes
+   ZopfliOptimization  : 813 bytes
+   NoOptimization      : 971 bytes
+   ```
+3. The second example atlas shown above, upscaled (256x128)
+   ```
+   DefaultOptimization : 1.8 KiB
+   ZopfliOptimization  : 1.7 KiB
+   NoOptimization      : 3.1 KiB
+   ```
 
 Attempting to register a path that has already registered will result in an exception.
 
@@ -307,7 +333,7 @@ Trying to add two colors on same point, as well as trying to add a color on poin
 ```kt
 inline fun transform(
     target: CanvasOp,
-    outOfBoundsFill: Color = Color.TRANSPARENT,
+    outOfBoundsFill: OutOfBoundsFill = OutOfBoundsFill.Fill(Color.Transparent),
     width: Int? = null,
     height: Int? = null,
     transform: MutableTransform.() -> Unit
@@ -338,6 +364,18 @@ class MutableTransform : Transform {
 A canvas operation that applies affine transformation to the child operation.
 
 If one or more dimensions are not specified, the canvas operation is automatically sized to match the result of transformation.
+
+`outOfBoundsFill` determines what should be drawn in the area not covered by transformed image. The following modes are available:
+* <img align="right" src="https://raw.githubusercontent.com/cnedclub/sad/master/docs/clamp.png"/>
+  `OutOfBoundsFill.Clamp` stretches the corner pixel of the images to the whole canvas.<br clear="right"/>
+
+* <img align="right" src="https://raw.githubusercontent.com/cnedclub/sad/master/docs/repeat.png"/>
+  `OutOfBoundsFill.Repeat` makes the output wrap around the image border, creating a repeating pattern.<br clear="right"/>
+
+* <img align="right" src="https://raw.githubusercontent.com/cnedclub/sad/master/docs/fill.png"/>
+  `OutOfBoundsFill.Fill(Color)` fills the area with specified color.<br clear="right"/>
+
+The default option fills the area with transparent color.
 
 ## Colors
 ```kt
@@ -405,6 +443,18 @@ defaultWidth = null // un-sets the width to default value of 16
 Set default dimension for images generated. If not specified, `16` will be used for both width and height.
 
 Trying to set width or height below `0` will result in an exception.
+
+## Default Optimization Type
+```kt
+var defaultOptimizationType: OptimizationType = DefaultOptimization
+
+defaultOptimizationType = ZopfliOptimization
+defaultOptimizationType = NoOptimization
+```
+
+Specifies default optimization type for all entries.
+
+Note that setting this variable does not affect previously registered operations.
 
 ## Echo
 ```kt

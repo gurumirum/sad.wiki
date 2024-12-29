@@ -409,7 +409,7 @@ A color with specified ARGB component. Values outside of range (`0` ~ `255`) wil
 ```kt
 Color.Transparent // argb(0, 0, 0, 0)
 Color.Black // rgb(0, 0, 0)
-Color.White // rgb(1, 1, 1)
+Color.White // rgb(255, 255, 255)
 ```
 
 There are a few predefined colors as well, which is listed on [this page](https://github.com/gurumirum/sad/wiki/List-of-Named-Colors).

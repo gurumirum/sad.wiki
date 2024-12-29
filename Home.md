@@ -412,7 +412,7 @@ Color.Black // rgb(0, 0, 0)
 Color.White // rgb(1, 1, 1)
 ```
 
-There are a few predefined colors as well.
+There are a few predefined colors as well, which is listed on [this page](https://github.com/gurumirum/sad/wiki/List-of-Named-Colors).
 
 ```kt
 Color::fromString(string: String): Color
@@ -429,7 +429,7 @@ There are various type of inputs that can be parsed to color. All of them accept
 * `(#)RrGgBb` -> `rgb(Rr, Gg, Bb)`
 * `(#)AaRrGgBb` -> `argb(Aa, Rr, Gg, Bb)`
 
-Any other configuration of inputs will result in failure.
+Any other configuration of inputs will result in failure, including color names like `black`.
 
 ## Default Width/Height
 ```kt

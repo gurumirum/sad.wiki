@@ -407,9 +407,9 @@ fun argb(a: Int, r: Int, g: Int, b: Int): Color
 A color with specified ARGB component. Values outside of range (`0` ~ `255`) will be capped.
 
 ```kt
-Color.TRANSPARENT // argb(0, 0, 0, 0)
-Color.BLACK // rgb(0, 0, 0)
-Color.WHITE // rgb(1, 1, 1)
+Color.Transparent // argb(0, 0, 0, 0)
+Color.Black // rgb(0, 0, 0)
+Color.White // rgb(1, 1, 1)
 ```
 
 There are a few predefined colors as well.

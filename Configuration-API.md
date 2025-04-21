@@ -7,6 +7,8 @@ fun generate(path: String, canvasOp: CanvasOp, optimization: OptimizationType = 
 
 Register the canvas operation for image output. The result of canvas operation, if succeeded, will be written in output. The location of generated file will be: `[OUTPUT]/{path}.png`.
 
+A `.png` extension is added after given path string. Thus, specifying extension is redundant. Also note that _sad_ only supports `.png` file extension.
+
 If desirable, image optimization type can be specified for each entry. The following values are available:
 * `DefaultOptimization`: Default lossless image optimization algorithm offered by [Pngtastic](https://github.com/depsypher/pngtastic) library. This is the default option.
 * `ZopfliOptimization`: Lossless optimization via [Zopfli](https://en.wikipedia.org/wiki/Zopfli) compression algorithm. This option is slowest, but provides highest compression rate.
@@ -37,6 +39,37 @@ Attempting to register a path that has already registered will result in an exce
 
 This method returns `DependencyOp`. The content of the operation is identical to calling `output(path)`.
 
+## Generate Text
+```kt
+fun generateText(path: String, text: String): Unit
+```
+
+Register a text for plaintext file output. Unlike `generate`, which are automatically given `.png` extension, this method requires explicit file extension in the path.
+
+Attempting to register a path that has already registered will result in an exception.
+
+## Add Operation
+```kt
+sealed interface Operation {
+    val type: OperationType
+}
+
+data class ImageGen(
+    val canvasOp: CanvasOp,
+    val optimizationType: OptimizationType
+) : Operation
+
+data class TextGen(
+    val text: String
+) : Operation
+
+fun addOperation(path: String, op: Operation): Unit
+```
+
+Register an instance of operation directly. Primarily used internally. The `Operation` is a sealed type, and only allows one of two types - `ImageGen` and `TextGen`.
+
+Attempting to register a path that has already registered will result in an exception.
+
 # Image
 ```kt
 fun image(path: String): RawImageOp
@@ -57,6 +90,13 @@ A canvas operation that creates a canvas filled with one color.
 
 If `width` or `height` is unspecified, this operation produces dynamically sized canvas based on fallback dimension provided by parent operation. If the dimension can't be resolved, it will result in an operation failure.
 
+## Empty
+```kt
+empty(width: Int? = null, height: Int? = null): ColorFillOp
+```
+
+A canvas operation that creates an empty canvas. This method is functionally equivalent to calling `fill(Color.Transparent, width, height)`.
+
 # Output
 ```kt
 output(path: String): DependencyOp
@@ -65,6 +105,8 @@ output(path: String): DependencyOp
 A canvas operation that references to a generated image. Using this canvas operation on other operation creates _dependency_, that is, the output of the latter operation is _dependent_ on the result of former operation.
 
 _Sad_ keeps track of dependency graph during operation. If a canvas operation tries to create circular dependency, or create dependency on itself, it will result in an operation failure.
+
+A `.png` extension is added after given path string. Thus, specifying extension is redundant. Also note that _sad_ only supports `.png` file extension.
 
 The dimension of the canvas produced is identical to the output.
 
@@ -305,6 +347,37 @@ If one or more dimensions are not specified, the canvas operation is automatical
   `OutOfBoundsFill.Fill(Color)` fills the area with specified color.<br clear="right"/>
 
 The default option fills the area with transparent color.
+
+# Filter
+```kt
+interface Canvas {
+    val width: UInt
+    val height: UInt
+
+    operator fun get(x: UInt, y: UInt): Color
+    fun isInBoundary(x: UInt, y: UInt): Boolean
+}
+
+class MutableCanvas : Canvas {
+    operator fun set(x: UInt, y: UInt, color: Color): Unit
+}
+
+fun filter(
+    target: CanvasOp,
+    filter: (MutableCanvas) -> Unit
+): CodeFilterOp
+
+fun pixelFilter(
+    target: CanvasOp,
+    filter: MutableCanvas.(x: UInt, y: UInt) -> Color
+): CodeFilterOp
+```
+
+A canvas operation that applies code-written "filter" on target canvas. The newly created canvas will follow the sizing of the target canvas operation, and will initially have the same content as the result of target canvas operation.
+
+For `filter` function, the filter function is called once to modify the content of the canvas, i.e. color of each pixel. Note that resizing the canvas is not possible.
+
+For `pixelFilter` function, the filter function is called on each pixel on the canvas, with X and Y coordinates as parameter. It is equivalent to iterating each pixel in `filter` function.
 
 # Colors
 ```kt
